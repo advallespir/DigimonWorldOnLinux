@@ -40,6 +40,9 @@ scripts/launch.sh
 
 # 5. (optional) Add "Digimon World Reloaded" to your application menu
 scripts/install-desktop-entry.sh
+
+# If a window does not close: force-close the launcher and the game
+scripts/stop.sh
 ```
 
 In the launcher:
@@ -103,6 +106,7 @@ The script checks the SHA-1 and tells you which `.cue` to pick in the launcher.
 | Problem | Fix |
 |---|---|
 | Launcher ignores clicks or goes black when closed | You are on XWayland. Install GE-Proton with `scripts/get-ge-proton.sh` and start with `scripts/launch.sh`. The first line it prints must say `Wayland driver: 1`. |
+| The game or launcher does not close | Run `scripts/stop.sh`. It stops the prefix's wineserver; unsaved progress is lost. |
 | `Proton not found` | Install a Proton build from Steam or run `scripts/get-ge-proton.sh`. |
 | `Steam not found` | Install Steam and open it once, or set `STEAM_ROOT`. |
 | Disc rejected | Check the SHA-1 above. It must be the unmodified USA image. |
