@@ -117,6 +117,11 @@ The script checks the SHA-1 and tells you which `.cue` to pick in the launcher.
 
 X11 sessions, AMD/Intel GPUs and Steam Deck are untested. Reports and pull requests are welcome.
 
+## License
+
+The scripts and this guide are released under the [MIT License](LICENSE). The game, its launcher and the
+original disc are not covered by it.
+
 ## Disclaimer
 
 Unofficial project, not affiliated with Bandai Namco or with the Digimon World Reloaded developer. Support the
