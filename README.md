@@ -1,79 +1,123 @@
 # Digimon World Reloaded on Linux
 
-Scripts to play [Digimon World Reloaded](https://ko-fi.com/digibaguette), the fan remaster by Digibaguette, on Linux
-with Proton. This repo does not include the game, its installer or the original disc.
+Scripts and a guide to play [Digimon World Reloaded](https://ko-fi.com/digibaguette), the free fan remaster of
+Digimon World (PS1) by Digibaguette, on Linux. The game only ships for Windows; these scripts run it with
+GE-Proton and Wine's native Wayland driver.
 
-> **Status: work in progress.** The installer works. The launcher opens, but on KDE Wayland with an NVIDIA card it
-> does not react to clicks yet. See [Known issues](#known-issues).
+This repo does not include the game, its installer or the original disc.
 
-## What you need
+## Requirements
 
-- Steam with a Proton build. GE-Proton is recommended (see below).
-- `DigimonWorldReloaded-Setup.exe`, posted in the #announcements channel of the project's Discord.
-- Your own copy of Digimon World USA (SLUS-01032) as `.bin` + `.cue`. The SHA-1 of the `.bin` must be
-  `5611645da66183e30d11fb6c11a2784ff47e1fdb`.
+- Linux x86_64 with a Vulkan-capable GPU and driver (Mesa for AMD/Intel, the proprietary driver for NVIDIA).
+- Steam installed and opened at least once. Proton needs the Steam client files; you don't need to add the game to
+  Steam.
+- `curl`, `tar` and `sha512sum` (present on almost every distribution).
+- `DigimonWorldReloaded-Setup.exe`, from the #announcements channel of the
+  [Digimon World Reloaded Discord](https://discord.com/invite/Cqv5Z89wbR).
+- Your own copy of **Digimon World USA (SLUS-01032)** as `.bin` + `.cue`. Other regions are rejected.
+  The SHA-1 of the `.bin` must be `5611645da66183e30d11fb6c11a2784ff47e1fdb`:
+  ```bash
+  sha1sum "Digimon World (USA).bin"
+  ```
 
-## Usage
+## Quick start
 
 ```bash
-# 1. Install the launcher into its own prefix (~/Games/digimon-world-reloaded)
+git clone https://github.com/advallespir/DigimonWorldOnLinux.git
+cd DigimonWorldOnLinux
+
+# 1. Install GE-Proton (recommended, see "Why GE-Proton")
+scripts/get-ge-proton.sh
+
+# 2. Install the launcher into its own Wine prefix (~/Games/digimon-world-reloaded)
 scripts/install.sh ~/Downloads/DigimonWorldReloaded-Setup.exe
 
-# 2. (optional) If your disc is a .chd, convert it to bin/cue and check the hash
+# 3. (optional) If your disc image is a .chd, convert it to bin/cue and check the hash
 scripts/chd-to-bincue.sh "Digimon World (USA).chd"
 
-# 3. Open the launcher, pick the .cue in GAME FILES and press INSTALL (downloads ~1.4 GB)
+# 4. Open the launcher
 scripts/launch.sh
 
-# 4. (optional) Add an entry to the application menu
+# 5. (optional) Add "Digimon World Reloaded" to your application menu
 scripts/install-desktop-entry.sh
 ```
 
-Optional variables:
+In the launcher:
+
+1. Open **GAME FILES** and pick your `.cue`. In the Windows file dialog, drive `Z:` is your Linux root, so
+   `/home/you/Games/disc/Digimon World (USA).cue` is `Z:\home\you\Games\disc\Digimon World (USA).cue`.
+   The launcher does not copy the image: keep it where it is.
+2. Go back to **HOME** and press **INSTALL**. It downloads the game (about 1.4 GB) and keeps it updated.
+3. Press **PLAY**. The first start prepares the files from your disc; it only happens once.
+
+## Why GE-Proton
+
+On a Wayland desktop, Wine normally draws its windows through XWayland. There the launcher (a Godot app) shows its
+first frame and then stops redrawing: clicks seem to do nothing and closing it leaves a black window. This happened
+with both the OpenGL and Vulkan renderers of the launcher.
+
+Wine has a native Wayland driver that avoids XWayland. GE-Proton ships it; official Proton 10.0 does not.
+`scripts/launch.sh` turns it on (`PROTON_ENABLE_WAYLAND=1`) when you are in a Wayland session and the Proton build
+has the driver. With it, the launcher works.
+
+## Options
+
+All scripts read these environment variables:
 
 | Variable | Default | Meaning |
 |---|---|---|
 | `DWR_HOME` | `~/Games/digimon-world-reloaded` | Wine prefix for the game |
-| `STEAM_ROOT` | auto-detected | Steam client folder |
-| `PROTON_DIR` | newest GE-Proton, else newest Proton | Proton build to use |
+| `STEAM_ROOT` | auto-detected (native or Flatpak Steam) | Steam client folder |
+| `PROTON_DIR` | newest GE-Proton, else newest official Proton | Proton build to use |
+| `PROTON_ENABLE_WAYLAND` | `1` on Wayland if supported | Set to `0` to force XWayland |
 
-### Installing GE-Proton
+Extra arguments to `launch.sh` go to the launcher, for example `scripts/launch.sh --rendering-driver vulkan`.
 
-Download `GE-Proton*-x86_64.tar.gz` from
-[proton-ge-custom releases](https://github.com/GloriousEggroll/proton-ge-custom/releases), check it against its
-`.sha512sum` and extract it into `~/.local/share/Steam/compatibilitytools.d/`. Pick the `x86_64` file, not `aarch64`.
+## Where things are
 
-## How it works
+Paths inside the prefix (`$DWR_HOME/pfx/drive_c/users/steamuser/`):
 
-- The installer is an Inno Setup package. `install.sh` runs it with `/VERYSILENT` inside the prefix. It only copies
-  the launcher (about 70 MB). The launcher downloads the game itself.
-- The launcher is a Godot 4.7 app. By default it renders with OpenGL (Godot's Compatibility renderer).
-- The game requires Vulkan. Proton provides it through DXVK and VKD3D.
-
-## Data
-
-- Launcher log: `<prefix>/pfx/drive_c/users/steamuser/AppData/Roaming/Digimon World Reloaded/logs/launcher.log`
-- Saves: `<prefix>/pfx/drive_c/users/steamuser/AppData/Roaming/Digimon World Reloaded/saves`
-- In game: Esc or F1 opens settings. F3 or clicking the left stick files a bug report.
-
-## Known issues
-
-Tested on Garuda Linux, KDE Plasma (Wayland), NVIDIA RTX 3080 with driver 620.85, two monitors.
-
-| What | Result |
+| What | Path |
 |---|---|
-| Installer with Proton 10.0 | Works |
-| Launcher with Proton 10.0, OpenGL (default) | Draws the first frame, then ignores clicks; closing it leaves a black window |
-| Launcher with Proton 10.0, `--rendering-driver vulkan --rendering-method mobile` | Same: renders, ignores clicks |
-| Launcher with `--rendering-driver opengl3_angle` | Not available in this build (only `vulkan`, `opengl3`, `dummy`) |
-| `PROTON_ENABLE_WAYLAND=1` with Proton 10.0 | No effect: Proton 10.0 does not ship the Wine Wayland driver |
-| Launcher with GE-Proton + Wine Wayland driver | Pending |
+| Launcher | `AppData/Local/Programs/Digimon World Reloaded/` |
+| Saves | `AppData/Roaming/Digimon World Reloaded/saves/` |
+| Launcher log | `AppData/Roaming/Digimon World Reloaded/logs/launcher.log` |
 
-## Converting a CHD
+Back up the `saves` folder before deleting the prefix.
 
-`chdman` is in the `mame-tools` package (`pacman -S mame-tools` on Arch). Without root, `pacman -Sp mame-tools` gives
-the package URLs: extract them in a temporary folder and run `usr/bin/chdman` with `LD_LIBRARY_PATH=usr/lib`.
+In game: Esc or F1 opens the settings. F3 (or clicking the left stick) files a bug report for the developer.
+
+## Converting a CHD image
+
+Many collections store PS1 games as `.chd`. Reloaded needs `.bin` + `.cue`. `chdman` does the conversion and is
+packaged as `mame-tools` on Arch, Debian, Ubuntu and Fedora:
+
+```bash
+scripts/chd-to-bincue.sh "Digimon World (USA).chd" ~/Games/disc
+```
+
+The script checks the SHA-1 and tells you which `.cue` to pick in the launcher.
+
+## Troubleshooting
+
+| Problem | Fix |
+|---|---|
+| Launcher ignores clicks or goes black when closed | You are on XWayland. Install GE-Proton with `scripts/get-ge-proton.sh` and start with `scripts/launch.sh`. The first line it prints must say `Wayland driver: 1`. |
+| `Proton not found` | Install a Proton build from Steam or run `scripts/get-ge-proton.sh`. |
+| `Steam not found` | Install Steam and open it once, or set `STEAM_ROOT`. |
+| Disc rejected | Check the SHA-1 above. It must be the unmodified USA image. |
+| Anything else | Check `launcher.log`, then run `PROTON_LOG=1 scripts/launch.sh`; Proton writes `~/steam-*.log`. |
+
+## Tested on
+
+| Distribution | Desktop | GPU | Proton | Result |
+|---|---|---|---|---|
+| Garuda Linux (Arch) | KDE Plasma, Wayland | NVIDIA RTX 3080, driver 620.85 | GE-Proton11-19, Wayland driver | Works |
+| Garuda Linux (Arch) | KDE Plasma, Wayland | NVIDIA RTX 3080, driver 620.85 | Proton 10.0 (XWayland) | Launcher stops redrawing |
+
+X11 sessions, AMD/Intel GPUs and Steam Deck are untested. Reports and pull requests are welcome.
 
 ## Disclaimer
 
-Unofficial project, not affiliated with Bandai Namco or the Digimon World Reloaded developer.
+Unofficial project, not affiliated with Bandai Namco or with the Digimon World Reloaded developer. Support the
+developer on [Ko-fi](https://ko-fi.com/digibaguette).
