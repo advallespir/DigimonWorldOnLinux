@@ -10,8 +10,8 @@ source "$here/common.sh"
 repo="GloriousEggroll/proton-ge-custom"
 tag="${1:-}"
 if [[ -z "$tag" ]]; then
-  tag=$(curl -fsSL "https://api.github.com/repos/$repo/releases/latest" \
-        | grep -m1 '"tag_name"' | sed -E 's/.*"tag_name": *"([^"]+)".*/\1/')
+  json=$(curl -fsSL "https://api.github.com/repos/$repo/releases/latest")
+  tag=$(sed -nE 's/.*"tag_name": *"([^"]+)".*/\1/p' <<<"$json" | head -n1)
 fi
 [[ -n "$tag" ]] || { echo "Could not find the latest GE-Proton release." >&2; exit 1; }
 
